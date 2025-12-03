@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Planejamento de Viagens e Eventos 2026</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+  h1, h2 { text-align: center; }
+  .container { max-width: 1200px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  th { background: #eee; }
+  button { padding: 6px 12px; margin: 4px; }
+  .section { margin-bottom: 30px; }
+  .header { display: flex; justify-content: space-between; align-items: center; }
+  .status-indicator { font-weight: bold; padding: 4px 8px; border-radius: 4px; }
+  .status-green { background-color: #d4edda; color: #155724; }
+  .status-yellow { background-color: #fff3cd; color: #856404; }
+  .status-red { background-color: #f8d7da; color: #721c24; }
+  /* Responsivo */
+  @media(max-width: 768px) {
+    .header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Planejamento de Viagens e Eventos 2026</h1>
+
+<div class="container">
+
+<!-- Aba Instruções Gerais -->
+<div class="section" id="instrucoes">
+<h2>Instruções Gerais</h2>
+<p>Preencha seu planejamento de viagens e eventos para o 1º semestre de 2026. Use o menu suspenso para selecionar seu nome, adicione viagens e eventos, e acompanhe os dashboards em tempo real. Os dados são salvos automaticamente no navegador.</p>
+</div>
+
+<!-- Seleção de Executivo -->
+<div class="section">
+<h2>Selecione seu nome</h2>
+<select id="executivoSelect">
+  <option value="">-- Selecione seu nome --</option>
+  <option value="Ana Julia">Ana Julia</option>
+  <option value="Gabriella Lopes">Gabriella Lopes</option>
+  <option value="Hiago Flauzino">Hiago Flauzino</option>
+  <option value="Marcos Madalena">Marcos Madalena</option>
+  <option value="Valdecir Jr">Valdecir Jr</option>
+</select>
+<button onclick="loadData()">Carregar Dados</button>
+</div>
+
+<!-- Aba Meu Planejamento -->
+<div class="section" id="meu-planejamento" style="display:none;">
+<h2>Meu Planejamento - 1º Semestre 2026</h2>
+<div>
+<h3>Viagens</h3>
+<button onclick="addRow('viagens')">Adicionar Viagem</button>
+<table id="table-viagens">
+<thead>
+<tr>
+<th>Estado</th>
+<th>Região</th>
+<th>Cidades</th>
+<th>Data Início</th>
+<th>Data Fim</th>
+<th>Dias Fora</th>
+<th>Objetivo</th>
+<th>Custo</th>
+<th>Ações</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<div>
+<h3>Eventos / Feiras</h3>
+<button onclick="addRow('eventos')">Adicionar Evento</button>
+<table id="table-eventos">
+<thead>
+<tr>
+<th>Nome</th>
+<th>Local</th>
+<th>Data Início</th>
+<th>Data Fim</th>
+<th>Investimento</th>
+<th>Justificativa</th>
+<th>Custo</th>
+<th>Ações</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<button onclick="saveData()">Salvar Planejamento</button>
+</div>
+
+<!-- Aba Painel do Gestor -->
+<div class="section" id="painel-gestor" style="display:none;">
+<h2>Painel do Gestor - Consolidação</h2>
+<label>Orçamento Viagens (mês): <input type="number" id="orcamento-viagens" value="0"></label><br/>
+<label>Orçamento Eventos (mês): <input type="number" id="orcamento-eventos" value="0"></label><br/>
+<button onclick="updateConsolidado()">Atualizar Consolidação</button>
+<div id="consolidado"></div>
+</div>
+
+<!-- Aba Dashboards -->
+<div class="section" id="dashboards" style="display:none;">
+<h2>Dashboards</h2>
+<canvas id="grafico-viagens" width="600" height="300"></canvas>
+<canvas id="grafico-participacao" width="600" height="300"></canvas>
+<canvas id="grafico-dias" width="600" height="300"></canvas>
+<canvas id="grafico-custos" width="600" height="300"></canvas>
+</div>
+
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const dataStore = {
+  viagens: [],
+  eventos: [],
+  executivo: ''
+};
+
+// Função para carregar dados do localStorage
+function loadData() {
+  const nome = document.getElementById('executivoSelect').value;
+  if (!nome) {
+    alert('Selecione seu nome primeiro.');
+    return;
+  }
+  dataStore.executivo = nome;
+  const stored = localStorage.getItem('planejamento-' + nome);
+  if (stored) {
+    const parsed = JSON.parse(stored);
+    dataStore.viagens = parsed.viagens || [];
+    dataStore.eventos = parsed.eventos || [];
+  } else {
+    dataStore.viagens = [];
+    dataStore.eventos = [];
+  }
+  renderTables();
+  document.getElementById('meu-planejamento').style.display = 'block';
+  document.getElementById('painel-gestor').style.display = 'block';
+  document.getElementById('dashboards').style.display = 'block';
+  updateDashboards();
+}
+
+// Função para salvar dados no localStorage
+function saveData() {
+  if (!dataStore.executivo) {
+    alert('Carregue seu nome antes de salvar.');
+    return;
+  }
+  localStorage.setItem('planejamento-' + dataStore.executivo, JSON.stringify({
+    viagens: dataStore.viagens,
+    eventos: dataStore.eventos
+  }));
+  alert('Dados salvos!');
+  updateDashboards();
+}
+
+// Função para adicionar linha na tabela
+function addRow(tipo) {
+  if (tipo === 'viagens') {
+    dataStore.viagens.push({estado:'',regiao:'',cidades:'',inicio:'',fim:'',dias:'',objetivo:'',custo:'', id: Date.now()});
+  } else {
+    dataStore.eventos.push({nome:'',local:'',inicio:'',fim:'',investimento:'',justificativa:'',custo:'', id: Date.now()});
+  }
+  renderTables();
+}
+
+// Função para remover linha
+function removeRow(tipo, id) {
+  if (tipo === 'viagens') {
+    dataStore.viagens = dataStore.viagens.filter(v => v.id !== id);
+  } else {
+    dataStore.eventos = dataStore.eventos.filter(e => e.id !== id);
+  }
+  renderTables();
+}
+
+// Renderizar tabelas
+function renderTables() {
+  const tbodyV = document.querySelector('#table-viagens tbody');
+  tbodyV.innerHTML = '';
+  dataStore.viagens.forEach(v => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td contenteditable="true" onblur="updateData('viagens', ${v.id}, 'estado', this.innerText)">${v.estado}</td>
+      <td contenteditable="true" onblur="updateData('viagens', ${v.id}, 'regiao', this.innerText)">${v.regiao}</td>
+      <td contenteditable="true" onblur="updateData('viagens', ${v.id}, 'cidades', this.innerText)">${v.cidades}</td>
+      <td contenteditable="true" onblur="updateData('viagens', ${v.id}, 'inicio', this.innerText)">${v.inicio}</td>
+      <td contenteditable="true" onblur="updateData('viagens', ${v.id}, 'fim', this.innerText)">${v.fim}</td>
+      <td>${calculateDays(v.inicio, v.fim)}</td>
+      <td contenteditable="true" onblur="updateData('viagens', ${v.id}, 'objetivo', this.innerText)">${v.objetivo}</td>
+      <td contenteditable="true" onblur="updateData('viagens', ${v.id}, 'custo', this.innerText)">${v.custo}</td>
+      <td><button onclick="removeRow('viagens', ${v.id})">🗑️</button></td>
+    `;
+    tbodyV.appendChild(row);
+  });
+
+  const tbodyE = document.querySelector('#table-eventos tbody');
+  tbodyE.innerHTML = '';
+  dataStore.eventos.forEach(e => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td contenteditable="true" onblur="updateData('eventos', ${e.id}, 'nome', this.innerText)">${e.nome}</td>
+      <td contenteditable="true" onblur="updateData('eventos', ${e.id}, 'local', this.innerText)">${e.local}</td>
+      <td contenteditable="true" onblur="updateData('eventos', ${e.id}, 'inicio', this.innerText)">${e.inicio}</td>
+      <td contenteditable="true" onblur="updateData('eventos', ${e.id}, 'fim', this.innerText)">${e.fim}</td>
+      <td contenteditable="true" onblur="updateData('eventos', ${e.id}, 'investimento', this.innerText)">${e.investimento}</td>
+      <td contenteditable="true" onblur="updateData('eventos', ${e.id}, 'justificativa', this.innerText)">${e.justificativa}</td>
+      <td contenteditable="true" onblur="updateData('eventos', ${e.id}, 'custo', this.innerText)">${e.custo}</td>
+      <td><button onclick="removeRow('eventos', ${e.id})">🗑️</button></td>
+    `;
+    tbodyE.appendChild(row);
+  });
+}
+
+// Atualizar dados ao editar
+function updateData(tipo, id, campo, valor) {
+  const arr = tipo === 'viagens' ? dataStore.viagens : dataStore.eventos;
+  const item = arr.find(i => i.id === id);
+  if (item) {
+    item[campo] = valor;
+  }
+}
+
+// Calcular dias entre datas
+function calculateDays(inicio, fim) {
+  if (!inicio || !fim) return '';
+  const start = new Date(inicio);
+  const end = new Date(fim);
+  const diff = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+  return diff > 0 ? diff : '';
+}
+
+// Atualizar dashboards
+function updateDashboards() {
+  // Aqui você pode integrar o Chart.js para criar gráficos dinâmicos
+  // Exemplo: gráfico de viagens por mês, participação, dias fora, custos
+  // Para simplificar, deixarei um exemplo básico de gráfico de viagens por mês
+  const ctx = document.getElementById('grafico-viagens').getContext('2d');
+  if (window.graficoViagens) window.graficoViagens.destroy();
+  const viagensPorMes = [0,0,0,0,0,0]; // Jan-Jun
+  dataStore.viagens.forEach(v => {
+    const mes = new Date(v.inicio).getMonth();
+    if (mes >=0 && mes <=5) viagensPorMes[mes]++;
+  });
+  window.graficoViagens = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Janeiro','Fevereiro','Março','Abril','Maio','Junho'],
+      datasets: [{ label: 'Viagens', data: viagensPorMes, backgroundColor: 'rgba(75, 192, 192, 0.6)'}]
+    }
+  });
+  // Outros gráficos podem ser adicionados de forma similar
+}
+
+// Atualizar consolidação
+function updateConsolidado() {
+  const orcV = parseFloat(document.getElementById('orcamento-viagens').value) || 0;
+  const orcE = parseFloat(document.getElementById('orcamento-eventos').value) || 0;
+  const totalViagens = dataStore.viagens.length;
+  const totalEventos = dataStore.eventos.length;
+  const totalCustoV = dataStore.viagens.reduce((sum, v) => sum + parseFloat(v.custo || 0), 0);
+  const totalCustoE = dataStore.eventos.reduce((sum, e) => sum + parseFloat(e.custo || 0), 0);
+  const html = `
+    <p>Total Viagens: ${totalViagens} | Custo Total: R$ ${totalCustoV.toFixed(2)}</p>
+    <p>Total Eventos: ${totalEventos} | Custo Total: R$ ${totalCustoE.toFixed(2)}</p>
+    <p>Orçamento Viagens: R$ ${orcV} | Orçamento Eventos: R$ ${orcE}</p>
+    <p>Status Viagens: ${totalCustoV <= orcV ? '<span class="status-green">Dentro do Orçamento</span>' : '<span class="status-red">Acima do Orçamento</span>'}</p>
+    <p>Status Eventos: ${totalCustoE <= orcE ? '<span class="status-green">Dentro do Orçamento</span>' : '<span class="status-red">Acima do Orçamento</span>'}</p>
+  `;
+  document.getElementById('consolidado').innerHTML = html;
+}
+
+// Inicializar
+document.getElementById('executivoSelect').addEventListener('change', loadData);
+</script>
+</body>
+</html>
